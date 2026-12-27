@@ -5,6 +5,19 @@ from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder
 import streamlit as st
 
+# Extra % added to the model's price for each society amenity.
+# These are assumed values (the dataset has no amenity data), so adjust them.
+AMENITY_PREMIUMS = {
+    "Swimming pool": 5.0,
+    "Clubhouse": 3.0,
+    "Gym": 2.5,
+    "Garden / park": 2.0,
+    "24x7 security": 2.0,
+    "Covered parking": 2.0,
+    "Power backup": 1.5,
+    "Children's play area": 1.0,
+}
+
 # 1. Page Setup
 st.set_page_config(page_title="Bengaluru House Price Predictor", page_icon="🏠")
 st.title("🏠 Bengaluru Real Estate Price Predictor (₹)")
@@ -32,8 +45,8 @@ def load_and_train():
   df = pd.read_csv("Bangalore  house data.csv")
 
 
-  # Keep the 5 columns we need and remove rows with missing values
-  df = df[["location", "size", "total_sqft", "bath", "price"]].dropna()
+  # Keep the 4 columns we need and remove rows with missing values
+  df = df[["location", "size", "total_sqft", "price"]].dropna()
 
   # Extract the number from strings like "2 BHK" or "4 Bedroom"
   df["bhk"] = df["size"].apply(lambda x: int(str(x).split(" ")[0]))
@@ -51,7 +64,7 @@ def load_and_train():
   )
 
   # Separate Features (X) and Target Price (y)
-  X = df[["location", "bhk", "total_sqft", "bath"]]
+  X = df[["location", "bhk", "total_sqft"]]
   y = df["price"]
 
   # Convert text locations into numbers + train Random Forest
@@ -77,21 +90,43 @@ st.sidebar.header("Property Details")
 location = st.sidebar.selectbox("Location", locations)
 bhk = st.sidebar.selectbox("BHK", [1, 2, 3, 4, 5], index=1)
 sqft = st.sidebar.slider("Total Area (Sq. Ft.)", 400, 4000, 1100, step=25)
-bath = st.sidebar.selectbox("Bathrooms", [1, 2, 3, 4, 5], index=1)
+
+st.sidebar.subheader("Society Amenities")
+selected = [name for name in AMENITY_PREMIUMS if st.sidebar.checkbox(name)]
 
 # 5. Predict and Display Price
+def format_price(lakhs):
+  if lakhs >= 100:
+    return f"₹ {lakhs / 100:.2f} Crores  (₹ {lakhs:,.2f} Lakhs)"
+  return f"₹ {lakhs:,.2f} Lakhs"
+
+
 input_df = pd.DataFrame(
-    [[location, bhk, sqft, bath]],
-    columns=["location", "bhk", "total_sqft", "bath"],
+    [[location, bhk, sqft]],
+    columns=["location", "bhk", "total_sqft"],
 )
 
-pred_lakhs = model.predict(input_df)[0]
+base_lakhs = model.predict(input_df)[0]
+premium_pct = sum(AMENITY_PREMIUMS[name] for name in selected)
+total_lakhs = base_lakhs * (1 + premium_pct / 100)
 
 st.subheader("Estimated Property Value:")
-if pred_lakhs >= 100:
-  st.success(f"₹ {pred_lakhs / 100:.2f} Crores  (₹ {pred_lakhs:,.2f} Lakhs)")
-else:
-  st.success(f"₹ {pred_lakhs:,.2f} Lakhs")
+st.success(format_price(total_lakhs))
+st.write(f"Base price from the model: {format_price(base_lakhs)}")
+
+if selected:
+  breakdown = pd.DataFrame({
+      "Amenity": selected,
+      "Premium (%)": [AMENITY_PREMIUMS[n] for n in selected],
+      "Adds (₹ Lakhs)": [
+          round(base_lakhs * AMENITY_PREMIUMS[n] / 100, 2) for n in selected
+      ],
+  })
+  st.dataframe(breakdown, hide_index=True)
+
+st.caption(
+    "Amenity premiums are assumed values, not learned from the housing data."
+)
 
 with st.expander("View Selected Inputs"):
   st.dataframe(input_df)

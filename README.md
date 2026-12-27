@@ -1,8 +1,9 @@
 # 🏠 Bengaluru House Price Prediction App
 
-An end-to-end Machine Learning web application that predicts real estate prices in Bengaluru (in ₹ Lakhs and Crores) based on location, BHK, total square feet, and number of bathrooms.
+An end-to-end Machine Learning web application that predicts real estate prices in Bengaluru (in ₹ Lakhs and Crores) based on location, BHK and total square feet, plus a premium for the selected society amenities.
 
 ## 🚀 Features
+- **Society Amenities:** Swimming pool, garden, gym and more raise the estimate by a set percentage. These percentages are assumed, not learned from the dataset (edit `AMENITY_PREMIUMS` in `app.py`).
 - **Real-World Data Cleaning:** Handles missing values, extracts BHK counts from text strings (e.g., `"2 BHK"`), converts square-foot ranges (`"1200 - 1500"`) into averages, and groups rare locations.
 - **Machine Learning Pipeline:** Uses `ColumnTransformer` with `OneHotEncoder` for location encoding paired with a `RandomForestRegressor` model.
 - **Interactive Web UI:** Built with **Streamlit** so users can select property details and get instant price estimates.
