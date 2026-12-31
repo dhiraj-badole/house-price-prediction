@@ -18,6 +18,10 @@ AMENITY_PREMIUMS = {
     "Children's play area": 1.0,
 }
 
+# Realistic area range for each bedroom (assumed values).
+MIN_SQFT_PER_BHK = 300
+MAX_SQFT_PER_BHK = 1200
+
 # 1. Page Setup
 st.set_page_config(page_title="Bengaluru House Price Predictor", page_icon="🏠")
 st.title("🏠 Bengaluru Real Estate Price Predictor (₹)")
@@ -100,6 +104,22 @@ def format_price(lakhs):
     return f"₹ {lakhs / 100:.2f} Crores  (₹ {lakhs:,.2f} Lakhs)"
   return f"₹ {lakhs:,.2f} Lakhs"
 
+
+# Error handling: stop if the area is unrealistic for the chosen BHK
+min_sqft = bhk * MIN_SQFT_PER_BHK
+max_sqft = bhk * MAX_SQFT_PER_BHK
+if sqft < min_sqft:
+  st.error(
+      f"{sqft:,} sq. ft. is too small for a {bhk} BHK home. Please enter at "
+      f"least {min_sqft:,} sq. ft. or choose a smaller BHK."
+  )
+  st.stop()
+if sqft > max_sqft:
+  st.error(
+      f"{sqft:,} sq. ft. is too large for a {bhk} BHK home. Please enter at "
+      f"most {max_sqft:,} sq. ft. or choose a larger BHK."
+  )
+  st.stop()
 
 input_df = pd.DataFrame(
     [[location, bhk, sqft]],
